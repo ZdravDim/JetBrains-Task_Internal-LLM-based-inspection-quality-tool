@@ -24,6 +24,8 @@ Open `http://localhost:4200`
 
 Angular 19 + Ollama + TinyLlama (600MB model)
 
+## Screenshots
+
 <img width="3420" height="1792" alt="Screenshot 2025-11-10 at 21-03-47 Editor" src="https://github.com/user-attachments/assets/e9f3d8b0-2389-42d8-889d-67d5b5435374" />
 
 <img width="3420" height="1792" alt="Screenshot 2025-11-10 at 21-03-54 Editor" src="https://github.com/user-attachments/assets/e310d282-212f-4adf-aa04-010501bd6bf9" />
