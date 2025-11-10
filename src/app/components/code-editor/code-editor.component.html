@@ -1,0 +1,94 @@
+<div class="editor-container">
+  <div class="header">
+    <h1>Code Diff Analyzer</h1>
+    <p class="subtitle">Edit the code below and generate an LLM prompt to analyze your changes</p>
+  </div>
+
+  <div class="editor-layout">
+    <div class="editor-section">
+      <div class="section-header">
+        <h2>Original Code</h2>
+        <span class="badge">Read-only</span>
+      </div>
+      <textarea 
+        class="code-textarea readonly"
+        [value]="originalCode()"
+        readonly
+        rows="20"
+      ></textarea>
+    </div>
+
+    <div class="editor-section">
+      <div class="section-header">
+        <h2>Modified Code</h2>
+        <span class="badge" [class.changed]="hasChanges()">
+          {{ hasChanges() ? 'Modified' : 'No changes' }}
+        </span>
+      </div>
+      <textarea 
+        class="code-textarea editable"
+        [value]="currentCode()"
+        (input)="onCodeChange($any($event.target).value)"
+        rows="20"
+        placeholder="Edit your code here..."
+      ></textarea>
+    </div>
+  </div>
+
+  <div class="actions">
+    <div class="ollama-status">
+      <span 
+        class="status-indicator" 
+        [class.online]="ollamaAvailable() && !isPreparingModel()" 
+        [class.offline]="!ollamaAvailable() && !isPreparingModel()"
+        [class.preparing]="isPreparingModel()"
+      >
+        <span class="status-dot"></span>
+        <span *ngIf="!isPreparingModel()">
+          {{ ollamaAvailable() ? 'LLM Ready (TinyLlama)' : 'LLM Unavailable' }}
+        </span>
+        <span *ngIf="isPreparingModel()">
+          {{ modelStatus() }}
+        </span>
+      </span>
+    </div>
+    <div class="button-group">
+      <button 
+        class="btn btn-secondary" 
+        (click)="resetCode()"
+        [disabled]="!hasChanges()"
+      >
+        Reset Changes
+      </button>
+      <button 
+        class="btn btn-outline" 
+        (click)="showPromptOnly()"
+        [disabled]="!hasChanges()"
+      >
+        View Prompt
+      </button>
+      <button 
+        class="btn btn-primary" 
+        (click)="analyzeWithLLM()"
+        [disabled]="!hasChanges() || !ollamaAvailable() || isAnalyzing() || isPreparingModel()"
+      >
+        <svg *ngIf="isAnalyzing()" class="spinner" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10" opacity="0.25"/>
+          <path d="M12 2a10 10 0 0 1 10 10" opacity="0.75"/>
+        </svg>
+        {{ isAnalyzing() ? 'Analyzing...' : 'Analyze with Local LLM' }}
+      </button>
+    </div>
+  </div>
+</div>
+
+<app-prompt-modal 
+  *ngIf="showPrompt()"
+  [prompt]="generatedPrompt()"
+  [diffResult]="diffResult()"
+  [llmResponse]="llmResponse()"
+  [isAnalyzing]="isAnalyzing()"
+  [errorMessage]="errorMessage()"
+  (close)="closePrompt()"
+></app-prompt-modal>
+

@@ -1,0 +1,145 @@
+<div class="modal-overlay" (click)="closeModal()">
+  <div class="modal-content" (click)="stopPropagation($event)">
+    <div class="modal-header">
+      <h2>Generated LLM Prompt</h2>
+      <button class="close-btn" (click)="closeModal()" aria-label="Close">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M18 6L6 18M6 6l12 12"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="tabs">
+      <button 
+        class="tab" 
+        [class.active]="activeTab() === 'response'"
+        (click)="switchTab('response')"
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+        </svg>
+        LLM Response
+      </button>
+      <button 
+        class="tab" 
+        [class.active]="activeTab() === 'prompt'"
+        (click)="switchTab('prompt')"
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+          <polyline points="14 2 14 8 20 8"/>
+        </svg>
+        Prompt
+      </button>
+      <button 
+        class="tab" 
+        [class.active]="activeTab() === 'diff'"
+        (click)="switchTab('diff')"
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="16 18 22 12 16 6"/>
+          <polyline points="8 6 2 12 8 18"/>
+        </svg>
+        Diff View
+      </button>
+    </div>
+
+    <div class="modal-body">
+      <div *ngIf="activeTab() === 'response'" class="tab-content">
+        <div *ngIf="errorMessage" class="error-message">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="12" y1="8" x2="12" y2="12"/>
+            <line x1="12" y1="16" x2="12.01" y2="16"/>
+          </svg>
+          {{ errorMessage }}
+        </div>
+        <div *ngIf="isAnalyzing && !llmResponse" class="analyzing-state">
+          <div class="loading-spinner"></div>
+          <p>Analyzing your code changes with local LLM...</p>
+        </div>
+        <div *ngIf="llmResponse" class="response-container">
+          <div class="response-header">
+            <h3>Analysis Results</h3>
+            <button class="btn btn-copy-small" (click)="copyToClipboard()">
+              <svg *ngIf="!copied()" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+              </svg>
+              <svg *ngIf="copied()" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="20 6 9 17 4 12"/>
+              </svg>
+              {{ copied() ? 'Copied!' : 'Copy' }}
+            </button>
+          </div>
+          <div class="response-text" [class.streaming]="isAnalyzing">
+            {{ llmResponse }}
+            <span *ngIf="isAnalyzing" class="cursor-blink">▊</span>
+          </div>
+        </div>
+        <div *ngIf="!llmResponse && !isAnalyzing && !errorMessage" class="empty-state">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="12" y1="16" x2="12" y2="12"/>
+            <line x1="12" y1="8" x2="12.01" y2="8"/>
+          </svg>
+          <p>No analysis available. Click "Analyze with Local LLM" to generate insights.</p>
+        </div>
+      </div>
+
+      <div *ngIf="activeTab() === 'prompt'" class="tab-content">
+        <div class="copy-section">
+          <button class="btn btn-copy" (click)="copyToClipboard()">
+            <svg *ngIf="!copied()" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+            </svg>
+            <svg *ngIf="copied()" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+            {{ copied() ? 'Copied!' : 'Copy to Clipboard' }}
+          </button>
+        </div>
+        <pre class="prompt-text">{{ prompt }}</pre>
+      </div>
+
+      <div *ngIf="activeTab() === 'diff' && diffResult" class="tab-content">
+        <div class="diff-container">
+          <div class="diff-legend">
+            <span class="legend-item">
+              <span class="color-box added"></span> Added
+            </span>
+            <span class="legend-item">
+              <span class="color-box removed"></span> Removed
+            </span>
+            <span class="legend-item">
+              <span class="color-box unchanged"></span> Unchanged
+            </span>
+          </div>
+          <div class="diff-view">
+            <div *ngFor="let change of diffResult.changes" [class]="getDiffLineClass(change)">
+              <span class="line-marker">
+                {{ change.added ? '+' : change.removed ? '-' : ' ' }}
+              </span>
+              <pre class="line-content">{{ change.value }}</pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <p class="info-text">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"/>
+          <line x1="12" y1="16" x2="12" y2="12"/>
+          <line x1="12" y1="8" x2="12.01" y2="8"/>
+        </svg>
+        <span *ngIf="llmResponse">
+          Model used: TinyLlama - 600MB
+        </span>
+      </p>
+    </div>
+  </div>
+</div>
+
